@@ -7,6 +7,11 @@ on:
     # 所以下面不按「正好 07:00」判断，而是给一个 07:00-14:00 的补发窗口。
     - cron: '0 23 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: '设为 true 忽略时间窗口，立即发送'
+        required: false
+        default: 'false'
 
 permissions:
   contents: read
@@ -30,10 +35,13 @@ jobs:
         run: |
           NOW=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')
           H=$(TZ=Asia/Shanghai date +%H)
+          FORCE="${{ github.event.inputs.force }}"
           echo "当前北京时间：$NOW"
 
-          # 07:00-13:59 之间都发（GitHub 延迟常见 1-3 小时，留足补发余地）
-          if [ "$((10#$H))" -ge 7 ] && [ "$((10#$H))" -lt 14 ]; then
+          if [ "$FORCE" = "true" ]; then
+            echo "手动补发，忽略时间窗口"
+            node scripts/remind.js digest
+          elif [ "$((10#$H))" -ge 7 ] && [ "$((10#$H))" -lt 14 ]; then
             node scripts/remind.js digest
           else
             echo "不在 07:00-14:00 补发窗口内，跳过（避免半夜或晚上误发）"
