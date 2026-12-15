@@ -156,6 +156,7 @@ function coursesOn(data, year, month, day) {
 
   const regular = data.courses.filter(c => {
     if (!c.active) return false;
+    if (c.activeUntil && dateKey > c.activeUntil) return false;
     if (skipped.has(c.id)) return false;
     if (WD.indexOf(effectiveWeekday(c, dateKey)) !== wdIdx) return false;
     if (c.specificDates && c.specificDates.length) {

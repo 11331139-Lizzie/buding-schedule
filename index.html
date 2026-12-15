@@ -397,7 +397,7 @@ const COURSE_DATA = {
     {id:6,name:"英语课",teacher:"",weekday:"周一",startTime:"17:00",endTime:"18:00",location:"线上",weeks:"1-16",note:"2节课，线上上课",active:true},
     {id:7,name:"英语课",teacher:"",weekday:"周三",startTime:"17:00",endTime:"18:00",location:"线上",weeks:"1-16",note:"2节课，线上上课",active:true},
     {id:8,name:"英语课",teacher:"",weekday:"周五",startTime:"17:00",endTime:"18:00",location:"线上",weeks:"1-16",note:"2节课，线上上课",active:true},
-    {id:9,name:"钢琴课",teacher:"",weekday:"周二",startTime:"16:00",endTime:"16:45",location:"",weeks:"1-16",note:"",active:true},
+    {id:9,name:"钢琴课",teacher:"",weekday:"周二",startTime:"16:00",endTime:"16:45",location:"",weeks:"1-16",note:"12/29请假；1月未约，12/31后暂停",active:true,activeUntil:"2026-12-31"},
     {id:10,name:"奥数课",teacher:"",weekday:"周二",startTime:"19:00",endTime:"20:00",location:"",weeks:"1-16",note:"",active:true},
     {id:11,name:"足球课",teacher:"",weekday:"周六",startTime:"09:00",endTime:"10:30",location:"篮球场",weeks:"1-16",note:"课程编号 S08，按指定日期上课",specificDates:["2026-10-03","2026-10-24","2026-10-31","2026-11-07","2026-11-28","2026-12-05","2026-12-12","2027-01-16"],active:true},
     {id:12,name:"爵士鼓课",teacher:"",weekday:"周六",startTime:"15:15",endTime:"16:00",location:"",weeks:"1-16",note:"12月起改周五15:30-16:15",active:true,
@@ -524,6 +524,7 @@ function nextDateKeyForWeekday(idx) {
 
 function isToday(c) {
   var n=new Date(), dk=todayKeyStr(), eff=resolveSchedule(c,dk);
+  if (c.activeUntil && dk > c.activeUntil) return false;
   if (toWeekdayIdx(eff.weekday) !== n.getDay()) return false;
   if (c.specificDates && c.specificDates.length) return c.specificDates.includes(dk);
   return true;
@@ -534,6 +535,7 @@ function isExtra(c) { return isToday(c) && c.name !== '上学'; }
 function courseActiveOnDate(c,y,m,d) {
   if (!c.active) return false;
   const dk=formatDateKey(y,m,d);
+  if (c.activeUntil && dk > c.activeUntil) return false;
   const eff=resolveSchedule(c,dk);
   const dt=new Date(y,m-1,d); if (toWeekdayIdx(eff.weekday)!==dt.getDay()) return false;
   if (c.specificDates&&c.specificDates.length) return c.specificDates.includes(dk);
@@ -624,6 +626,7 @@ function renderCourses() {
   var refKey = activeTabIdx===todayIdx ? todayKeyStr() : nextDateKeyForWeekday(activeTabIdx);
   var courses=allCourses.filter(function(c){
     if(!c.active) return false;
+    if(c.activeUntil && refKey > c.activeUntil) return false;
     if(toWeekdayIdx(resolveSchedule(c,refKey).weekday)!==activeTabIdx) return false;
     if(c.specificDates&&c.specificDates.length) {
       if(activeTabIdx===todayIdx) {
@@ -753,6 +756,7 @@ function renderStatsView() {
   // Gather per-course stats, MERGED BY COURSE NAME (not by id)
   var courseMap={}; // courseName -> {name, counts: {status: count}, total: 0, color: #}
   allCourses.forEach(function(c){
+    if(c.activeUntil && monthKey > c.activeUntil.substring(0,7)) return;
     if(c.specificDates && c.specificDates.length) {
       var inMonth = c.specificDates.some(function(dk){ return dk.substring(0,7)===monthKey; });
       if(!inMonth) return;
